@@ -8,4 +8,10 @@ gyrA | Ciprofloxacin |  ≥ 4 mg/L                        | Fluoroquinolones
 gyrB | Ciprofloxacin |  ≥ 4 mg/L                        | Fluoroquinolones
 tetM | Doxycycline   |  ≥ 16 mg/L                        | Tetracyclines 
 
+Mutation rates are determined as Luria–Delbruck fluctuation rates, since they are an established standard for measuring mutations. 
+Source: https://doi.org/10.1006/meth.1999.0901
+
+
+
+
 ###
