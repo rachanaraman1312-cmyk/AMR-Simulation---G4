@@ -4,12 +4,14 @@ source: https://pmc.ncbi.nlm.nih.gov/articles/PMC9332259/#sec7-ijms-23-08088
 Additionally, mutation rates are defined for point mutations that can be taken up by the population as a given rate at each stage of growth. A given mutation rate is defined for the antibiotic within the class. These are determined as Luria-Delbruck fluctuation assays. 
 Source: https://doi.org/10.1006/meth.1999.0901 
 
-Gene         |  Antibiotic   | Minimum Inhibitory Concentration | Class of Antibiotic | Mutation rate 
-rpoC         |  Oxacillin    |  ≥ 4 μg/L                        | Beta Lactam         |   1 * 10 ^ -8 
-rpoB         | Vanomycin     |  ≥ 6 μg/L                        | Glycopeptide        |   1 * 10 ^ -9
-gyr1A (S80F) | Ciprofloxacin |  ≥ 4 mg/L                        | Fluoroquinolones    |   1.8 * 10 ^ -9
-gyr1A (S80Y) | Ciprofloxacin |  ≥ 4 mg/L                        | Fluoroquinolones    |   6.0 * 10 ^ -10
-tetM         | Tigecylcine   |  ≥ 16 mg/L                       | Tetracyclines       |   1 * 10 ^ -9 
+Gene         |  Antibiotic   | Minimum Inhibitory Concentration  | Class of Antibiotic | Mutation rate 
+rpoC         |  Oxacillin    |  ≥ 4 μg/mL                        | Beta Lactam         |   1 * 10 ^ -8 
+rpoB         | Vanomycin     |  ≥ 6 μg/mL                        | Glycopeptide        |   1 * 10 ^ -9
+gyr1A (S80F) | Ciprofloxacin |  ≥ 4 μg/mL                        | Fluoroquinolones    |   1.8 * 10 ^ -9
+gyr1A (S80Y) | Ciprofloxacin |  ≥ 4 μg/mL                        | Fluoroquinolones    |   6.0 * 10 ^ -10
+tetM         | Tigecylcine   |  ≥ 16 μg/mL                       | Tetracyclines       |   1 * 10 ^ -9
+rpoB (D471G) | Rifampicin    |  ~ 0.5 μg/mL                      | Rifamycin           |   1.8 * 10 ^ -8
+rpoB (H481Y) | Rifampicin    |  > 40 μg/mL                       | Rifamycin           |   1.5 * 10 ^ - 8
 
 Sources:
 1. https://pmc.ncbi.nlm.nih.gov/articles/PMC7414891
