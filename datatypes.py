@@ -1,5 +1,9 @@
 from dataclasses import dataclass, field
 
+# a position on the plate, and the plate itself
+Position = tuple[int, int]
+Grid = dict[Position, Cell]
+
 # Error check: raises an error if value is outside [low, high]
 def check_range(name, value, low, high):
     # name is only used to make the error message readable
