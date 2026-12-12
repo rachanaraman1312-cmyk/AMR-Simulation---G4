@@ -1,0 +1,13 @@
+run,outcome,first_dose_step,takeover_step,saturation_step,final_step,final_total,final_resistant,final_moderate,final_dead,final_mean_generation
+0,full_resistance,45,309,,418,10000,9672,328,12021,57.47
+1,full_resistance,44,116,336,336,9961,9900,61,9143,58.51
+2,full_resistance,46,107,170,170,9910,9908,2,6355,53.94
+3,full_resistance,46,118,214,214,9901,9901,0,6700,55.04
+4,full_resistance,45,309,,426,10000,9641,359,11137,65.35
+5,full_resistance,43,307,,367,10000,9867,133,10142,58.88
+6,full_resistance,45,309,,369,10000,9874,126,9445,58.77
+7,full_resistance,45,309,,439,10000,9628,372,11767,68.93
+8,full_resistance,44,308,,408,10000,9687,313,11745,69.74
+9,full_resistance,44,308,,381,10000,9724,276,10085,58.91
+average,,44.7,250.0,240.0,352.8,9977.2,9780.2,197.0,9854.0,60.55
+n_runs,,10,10,3,10,10,10,10,10,10
