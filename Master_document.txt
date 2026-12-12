@@ -3,23 +3,35 @@ References: Env_and_rules, function_hierarchy
 
 Final list of classes/objects:
 1. Cell - Ashna
-3. Mutation - Ashna
-4. Antibiotic - Rachana
-5. Dosing Schedule - Rachana
-6. Simulation Parameters - Ashna
+2. Mutation - Ashna
+3. Antibiotic - Rachana
+4. Dosing Schedule - Rachana
+5. Simulation Parameters - Ashna
+6. RunResult - Ashna
 
-Key changes: Class 'Bin' was removed. 
+Key changes: 
+- Class 'Bin' was removed.
+- RunResult was added, so every output reads one object instead of loose variables.
+- The mutation table moved into Simulation Parameters, so a different 
+  organism-drug pair is an input rather than a code edit.
+- The code was reorganised from one file per function into six modules, 
+  grouped by what each one touches: datatypes, grid_updates, metrics, 
+  simulation, outputs, main.
 
 List of functions:
-1. run_replicates (simulates n runs of the experiment) - Ashna
-2. run_simulation (one run that builds the starting colony) - Ashna
-3. get_dose (applies a given antibiotic dosage and survival outcomes are determined by rules) - Ashna
-4. growth_step (simulates one growth step and handles division after dosage) - Ashna
-5. count_update (updates cell counts after each dose and growth step) - Ashna
-6. mutation_uptake (allocates mutations to cells individually) - Ashna
+1. run_replicates (simulates n runs of the experiment, serial or in parallel) and helper functions - Ashna
+2. run_simulation (one run that builds the starting colony) and helper functions - Ashna
+3. get_dose (applies a given antibiotic dosage and survival outcomes are determined by rules) and helper functions - Ashna
+4. growth_step (simulates one growth step and handles division after dosage) and helper functions - Ashna
+5. count_update (updates cell counts after each dose and growth step) and helper functions - Ashna
+6. mutation_uptake (allocates mutations to cells individually) and helper functions - Ashna
 7. dose_sweep (required to generate one output; takes a list of doses, and returns one set of results) - Rachana
 8. graph_1 (first output, this maps the population of alive and resistant cells as a function of time) - Rachana
 9. graph_2 (second output, maps the results of dose_sweep, which can be probability of developing resistance or resistant fraction as a function of dosage) - Rachana
-10. render_video (third output, generates the animation for one run). - Rachana
+10. render_video (third output, generates the animation for one run) and helper functions - Claude/Ashna
+
+Added since the original plan:
+11. run_until_consistent (keeps adding replicates until the measured mean settles, so the number of runs is decided by the data rather than picked in advance) and helper functions - Ashna
+12. summary_runs (writes the results to CSV, one row per run with averages across runs) and helper functions - Claude/Ashna
 
 ###
