@@ -33,6 +33,7 @@ class SimulationParams:
         stall_steps (int): After the last dose, stop the run if the colony has not changed for this many steps (nothing can change any more: no space, no doses left).
         save_boards (bool): Save board snapshots for render_video.
         board_interval (int): Save one board every this many steps.
+        mutations (dict): mutation table for each run from Presets
     """
     # time and stopping
     t: float = 1.0                       # hours per step
@@ -54,6 +55,7 @@ class SimulationParams:
     mutation_rate: float = 0.001         # chance a cell gains a mutation
     early_phase_hours: float = 10.0      # first 10 hours
     early_multiplier: float = 1.0        # mutate 5x more often
+    mutations: dict[str, tuple[float, float]] = field(default_factory=dict)
 
     # antibiotic response
     survivor_fraction: float = 0.07      # 7% persisters at each dose
@@ -62,6 +64,7 @@ class SimulationParams:
     # video (off by default to save memory)
     save_boards: bool = False
     board_interval: int = 5              # one board every 5 steps
+
 
     def __post_init__(self):
         # runs automatically right after __init__ has set all the fields
@@ -93,6 +96,9 @@ class SimulationParams:
         # the starting colony has to fit on the plate
         if self.initial_cells < 1 or self.initial_cells > self.grid_size ** 2:
             raise ValueError("initial_cells must be between 1 and grid_size ** 2")
+        
+        if not self.mutations:
+            raise ValueError("SimulationParams.mutations is empty -- pass a Preset's table")
 
     def plate_size(self):
         # total number of pixels on the plate = the most cells it can hold
