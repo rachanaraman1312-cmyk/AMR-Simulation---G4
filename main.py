@@ -1,203 +1,170 @@
-## Written using Claude, comments by Ashna
-# User can edit inputs in the CONFIG block
+## Written with the help of Claude, comments by Ashna
 
 from dataclasses import replace
-
-from presets import PRESETS
-from datatypes import SimulationParams, DosingSchedule
+from datatypes import SimulationParams, Antibiotic, DosingSchedule
 from simulation import (run_simulation, run_replicates, run_until_consistent,
-                        dose_sweep, final_resistant_fraction)
+                        saturation_step)
+from metrics import outcome_counts
 
+### Settings to change for each experiment
 
-### CONFIG ###
+ANTIBIOTIC = Antibiotic("rifampicin", "rifamycin", mic=0.125, high_dose_threshold=4.0)
 
-## Biology: change this one string to simulate a different system.
-## The values behind it live in presets.py.
-PRESET = PRESETS["mtb_rifampicin"]
-ANTIBIOTIC = PRESET.antibiotic
+MUTATIONS = {"rpoB_D435Y": (0.5, 0.12), "rpoB_S450L": (1.0, 0.88)}
 
-## Which outputs to make. These come first because PARAMS reads MAKE_VIDEO.
-MAKE_SUMMARY = True
-MAKE_GRAPH_1 = True
-MAKE_GRAPH_2 = False      # needs the dose sweep, which is much slower
-MAKE_VIDEO = False
+PARAMS = SimulationParams(t=20.0, mutation_rate=2.3e-3,
+                          early_multiplier=1.0, cost_per_strength=0.1,
+                          mutations=MUTATIONS)
 
-## Experiment settings. If Python complains about a missing argument, add it here; if it complains about an unexpected one, delete it.
-PARAMS = SimulationParams(
-    t=1.0,                      # hours per step
-    max_steps=400,              # give up after this many steps
-    population_limit=10_000,    # most cells the plate can hold
-    n_replicates=12,            # runs in mode 2
-    grid_size=100,
-    initial_cells=20,
-    initial_resistant_fraction=0.0,   # overridden per case below
-    
-    # biology: these two come from the preset, don't hardcode
-    mutation_rate=PRESET.mutation_rate,
-    mutations=PRESET.mutations,
-    # boards are only ever needed for the video, and they are expensive
-    save_boards=MAKE_VIDEO,
-    board_interval=1,           # 1 = a board every step, smoothest video
-)
+SWEEP_DOSES = [0.03, 0.06, 0.125, 0.5, 2.0, 8.0, 16.0]
+SCHEDULE = DosingSchedule(0.06, pct_increase=50, max_dose=16.0,
+                          n_doses=12, interval_hours=24.0)   # daily dosing
 
-## How the drug is given.
-SCHEDULE = DosingSchedule(
-    initial_dose=2.0,           # mg/L, in the same units as the MIC
-    pct_increase=0.0,           # 0 = the same dose every time
-    n_doses=4,
-    interval_hours=24.0,
-)
-
-## Starting plates to compare. 
-# Each one is a separate set of runs, and its name is used as the prefix for that case's output files
+# the three starting-mix cases: share of starting cells that are resistant
 CASES = {
-    "naive": 0.0,       # no resistance before treatment
-    "equal": 0.5,       # half the starting cells already resistant
-    "resistant": 0.8,   # resistance already the majority
+    "equal":          0.5,   # Case 1: sensitive cells = resistant cells
+    "more_sensitive": 0.2,   # Case 2: sensitive cells > resistant cells
+    "more_resistant": 0.8,   # Case 3: sensitive cells < resistant cells
 }
 
-## For graph_2: the dose range to sweep, and replicates per dose.
-SWEEP_DOSES = [0.03, 0.06, 0.125, 0.5, 2.0, 8.0, 16.0]
-SWEEP_REPLICATES = 12
+# doses tested by dose_sweep for graph_2 (same units as the MIC)
+SWEEP_REPLICATES = 8
 
-BASE_SEED = 0               # same seed for every case, so they are comparable
+# what "until consistent" measures, and how precise it must be
+CONSISTENCY_METRIC = saturation_step   # any function taking one RunResult
+CONSISTENCY_TOL = 0.05                 # standard error within 5% of the mean
+
+# which outputs to make
+MAKE_VIDEO = True
+MAKE_GRAPH_1 = True
+MAKE_SUMMARY = True
+MAKE_GRAPH_2 = True 
 
 
-### RUNNING ###
-
-def choose_mode() -> str:
+def main():
     """
-    Asks how the simulation should be run.
+    Run everything. Takes no arguments.
 
-    Inputs:
-    - Nothing
+    Cases (by number of cells at the start):
+        Case 1: sensitive cells = resistant cells
+        Case 2: sensitive cells > resistant cells
+        Case 3: sensitive cells < resistant cells
 
-    Returns:
-    - "1", "2" or "3"
+    First asks how to run each case: a single plate, a chosen number of replicates (in parallel), or until the result is consistent.
+    For each case: run it, print a summary, and make whichever outputs are switched on (MAKE_VIDEO, MAKE_GRAPH_1, MAKE_SUMMARY, MAKE_GRAPH_2). 
+    Output files are named after the case.
     """
-    print("1 = one plate (fastest, and the only mode that makes a video)")
-    print("2 = " + str(PARAMS.n_replicates) + " replicates")
-    print("3 = keep adding replicates until the result settles")
-    mode = input("Run mode: ").strip()
-    if mode not in ("1", "2", "3"):
-        raise ValueError("run mode must be 1, 2 or 3")
-    return mode
+    base_params = SimulationParams(mutations=MUTATIONS)
+    mode, n = ask_run_mode(base_params.n_replicates)
+    print("Drug:", ANTIBIOTIC.name, "| MIC", ANTIBIOTIC.mic,
+          "| schedule:", SCHEDULE.mode(), SCHEDULE.doses())
+
+    for case_name, resistant_share in CASES.items():
+        # same settings for every case except the starting mix
+        params = replace(base_params, initial_resistant_fraction=resistant_share)
+
+        results = run_case(mode, n, params)
+        print_case_summary(case_name, params, results)
+
+        make_outputs(case_name, params, results)
 
 
-def run_case(name: str, fraction: float, mode: str) -> list:
-    """
-    Runs one starting mix, in whichever mode was chosen.
+def ask_run_mode(default_n):
+    # asks the user what kind of experiment to run
+    # returns the mode ("single", "replicates" or "consistent") and n
+    print("How should each case be run?")
+    print("  1 = single plate (one run)")
+    print("  2 = replicates (choose how many, run in parallel)")
+    print("  3 = until consistent (add runs until the result settles)")
+    choice = input("Choice [2]: ").strip()
 
-    Inputs:
-    - name (str): the case's name, used in the printout
-    - fraction (float): share of starting cells that are already resistant
-    - mode (str): "1", "2" or "3"
-
-    Returns:
-    - A list of RunResults
-    """
-    # replace() copies PARAMS with one field changed, so each case gets
-    # its own params and the original is left alone
-    params = replace(PARAMS, initial_resistant_fraction=fraction)
-    print("\n--- " + name + " (starting resistant fraction " + str(fraction) + ") ---")
-
-    if mode == "1":
-        return [run_simulation(SCHEDULE, params, ANTIBIOTIC, BASE_SEED)]
-
-    if mode == "2":
-        return run_replicates(params.n_replicates, SCHEDULE, params,
-                              ANTIBIOTIC, BASE_SEED)
-
-    # mode 3: run until the mean stops moving
-    report = run_until_consistent(SCHEDULE, params, ANTIBIOTIC,
-                                  final_resistant_fraction)
-    print("ran " + str(report["n_runs"]) + " runs, " +
-          ("settled" if report["converged"] else "did NOT settle") +
-          ", mean resistant fraction " + str(round(report["mean"], 3)))
-    return report["results"]
+    if choice == "1":
+        return "single", 1
+    if choice == "3":
+        return "consistent", None
+    # anything else, including just pressing Enter, means replicates
+    answer = input("How many replicates? [" + str(default_n) + "]: ").strip()
+    if answer.isdigit() and int(answer) >= 1:
+        return "replicates", int(answer)
+    return "replicates", default_n
 
 
-### OUTPUTS ###
+def run_case(mode, n, params):
+    # runs one case in the chosen mode and returns its list of RunResults
+    if mode == "single":
+        return [run_simulation(SCHEDULE, params, ANTIBIOTIC, 0)]
+    if mode == "consistent":
+        out = run_until_consistent(SCHEDULE, params, ANTIBIOTIC,
+                                   CONSISTENCY_METRIC, rel_tol=CONSISTENCY_TOL)
+        print("  " + CONSISTENCY_METRIC.__name__ + ":", round(out["mean"], 1),
+              "+/-", round(out["sem"], 1), "(standard error) from",
+              out["n_runs"], "runs | converged:", out["converged"])
+        return out["results"]
+    return run_replicates(n, SCHEDULE, params, ANTIBIOTIC)
 
-def make_outputs(name: str, results: list, params: SimulationParams) -> None:
-    """
-    Writes whichever outputs the switches asked for, naming every file after the case so they dont overwrite another
 
-    Inputs:
-    - name (str): the case's name, used as the filename prefix
-    - results (list): the RunResults for this case
-    - params (SimulationParams): this case's params
+def print_case_summary(case_name, params, results):
+    # one block of text per case: outcomes and average timings
+    n_resistant = round(params.initial_resistant_fraction * params.initial_cells)
+    print()
+    print("Case:", case_name, "| start:", params.initial_cells - n_resistant,
+          "sensitive,", n_resistant, "resistant")
+    print("  outcomes:", outcome_counts(results))
+    print("  mean takeover step:  ", mean_or_none([r.takeover_step for r in results]))
+    print("  mean saturation step:", mean_or_none([r.saturation_step for r in results]))
+    print("  mean final generation:",
+          mean_or_none([r.final()["mean_generation"] for r in results]))
 
-    Returns:
-    - Nothing
-    """
-    if MAKE_SUMMARY:
-        from outputs import summary_runs
-        paths = summary_runs(results, name + "_summary.csv")
-        print("wrote " + ", ".join(paths))
+
+def mean_or_none(values):
+    # average of the values that aren't None (None if there are none)
+    # e.g. runs that never reached takeover are left out, and the count
+    # of runs used is shown so the average isn't misleading
+    kept = []
+    for v in values:
+        if v is not None:
+            kept.append(v)
+    if len(kept) == 0:
+        return None
+    return str(round(sum(kept) / len(kept), 1)) + " (" + str(len(kept)) + "/" + str(len(values)) + " runs)"
+
+
+def make_outputs(case_name, params, results):
+    # the outputs for one case; each is imported only when switched on,
+    # so main.py still runs while the others are being updated
+    if MAKE_VIDEO:
+        from outputs import render_video
+        from simulation import run_simulation
+        # rerun the first seed with board saving switched on
+        # (same seed, so it's the exact same run as results[0])
+        # board every step (board_interval=1) so the video is smooth;
+        # only this one run saves boards, so memory stays small
+        video_params = replace(params, save_boards=True, board_interval=1)
+        video_run = run_simulation(SCHEDULE, video_params, ANTIBIOTIC, results[0].seed)
+        path = render_video(video_run, path="video_" + case_name + ".mp4")
+        print("  video saved:", path)
 
     if MAKE_GRAPH_1:
         from outputs import graph_1
-        graph_1(results, name + "_resistant_over_time.png")
-        print("wrote " + name + "_resistant_over_time.png")
+        graph_1(results, path="output_1_" + case_name + ".png")
 
-    if MAKE_VIDEO:
-        from outputs import render_video
-        # one plate only: a video of twelve overlaid runs means nothing
-        path = render_video(results[0], path=name + "_plate.mp4")
-        print("wrote " + path)
-
-
-def make_dose_sweep() -> None:
-    """
-    Runs the dose sweep and draws graph_2. 
-    Kept separate because it runs many more simulations than a single case does
-
-    Inputs:
-    - Nothing
-
-    Returns:
-    - Nothing
-    """
-    from outputs import graph_2
-
-    print("\n--- dose sweep (" + str(len(SWEEP_DOSES)) + " doses x " +
-          str(SWEEP_REPLICATES) + " replicates) ---")
-    sweep = dose_sweep(SWEEP_DOSES, SWEEP_REPLICATES, PARAMS, ANTIBIOTIC,
-                       n_doses=SCHEDULE.n_doses,
-                       interval_hours=SCHEDULE.interval_hours)
-    graph_2(sweep, ANTIBIOTIC.mic, "dose_sweep.png")
-    print("wrote dose_sweep.png")
-
-
-### MAIN ###
-
-def main() -> None:
-    """
-    Runs every case in CASES, then the dose sweep if it was asked for.
-
-    Inputs:
-    - Nothing
-
-    Returns:
-    - Nothing
-    """
-    print("Simulating " + PRESET.summary())
-    mode = choose_mode()
-
-    if MAKE_VIDEO and mode != "1":
-        print("note: the video is made from one plate, so only the first "
-              "run of each case is used")
-
-    for name, fraction in CASES.items():
-        results = run_case(name, fraction, mode)
-        params = replace(PARAMS, initial_resistant_fraction=fraction)
-        make_outputs(name, results, params)
+    if MAKE_SUMMARY:
+        # one table per case: a row per run, then the averages.
+        # summary_runs() would also write the per-step raw data,
+        # which doubles the number of files
+        from outputs import write_runs_table
+        write_runs_table(results, "summary_" + case_name + ".csv")
+        print("  summary saved: summary_" + case_name + ".csv")
 
     if MAKE_GRAPH_2:
-        make_dose_sweep()
+        from simulation import dose_sweep
+        from outputs import graph_2
+        dose_results = dose_sweep(SWEEP_DOSES, SWEEP_REPLICATES, params, ANTIBIOTIC)
+        graph_2(dose_results, ANTIBIOTIC.mic, path="output_2_" + case_name + ".png")
 
-    print("\ndone")
+
+if __name__ == "__main__":
+    main()
 
 
 if __name__ == "__main__":
