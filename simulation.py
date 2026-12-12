@@ -351,6 +351,44 @@ def check_n(n: int | None) -> None:
     if n is None or n < 1:
         raise ValueError("n must be at least 1")
 
+
+### Dose sweep
+
+def dose_sweep(doses: list[float], n: int, params: SimulationParams,
+               antibiotic: Antibiotic, n_doses: int = 4,
+               interval_hours: float = 24.0,
+               base_seed: int = 0) -> dict[float, list[RunResult]]:
+    """
+    Runs replicates at each dose in a list.
+
+    For each dose it builds a flat schedule at that level and calls run_replicates, so the dose is the only thing that differs between the cases. 
+    Every dose uses the same seeds, so a difference between two doses is from the dose and not from a different starting colony.
+
+    Inputs:
+    - doses (list[float]): dose values to test, in the same units as the MIC
+    - n (int): replicates per dose
+    - params (SimulationParams)
+    - antibiotic (Antibiotic)
+    - n_doses (int): how many doses each run gets
+    - interval_hours (float): hours between doses
+    - base_seed (int): seed of the first run at every dose, default 0
+
+    Returns:
+    - A dict mapping each dose to its list of RunResults. (graph_2 reads as dose_results)
+    """
+    # initialize the dictionary
+    results = {}
+
+    # run the replicates for each dose and store them under that dose
+    for dose in doses:
+        # pct_increase = 0 means a flat schedule: the same dose every time
+        schedule = DosingSchedule(initial_dose=dose, pct_increase=0.0,
+                                  n_doses=n_doses,
+                                  interval_hours=interval_hours)
+        results[dose] = run_replicates(n, schedule, params, antibiotic,
+                                       base_seed)
+    return results
+
 ### Convergence
 
 def run_until_consistent(schedule: DosingSchedule, params: SimulationParams,
