@@ -132,11 +132,6 @@ and parallel execution; mutation counts checked against the expected rate.
 Ashna Surana  
 Rachana Raman
 
-## Data
-
-[TO DO: state the source of the rifampicin MIC and *rpoB* mutation frequencies
-actually used, or remove the CARD entry if CARD was not the source.]
-
 ## References
 
 1. Alcock BP, et al. CARD 2023: expanded curation, support for machine learning, and resistome prediction at the Comprehensive Antibiotic Resistance Database. *Nucleic Acids Research*. 2023;51(D1):D690-D699. https://doi.org/10.1093/nar/gkac920
