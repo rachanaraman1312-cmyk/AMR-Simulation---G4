@@ -1,4 +1,4 @@
-## code written using Claude, commenting by Ashna
+## used Claude for organising, code and commenting by Ashna
 """
 Writes the results of a run or a set of runs to CSV.
 Uses standard library only, so a results run doesnt needs matplotlib installed.
