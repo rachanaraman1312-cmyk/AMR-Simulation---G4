@@ -1,8 +1,7 @@
 from dataclasses import dataclass, field
 
-# a position on the plate, and the plate itself
+# a position on the plate
 Position = tuple[int, int]
-Grid = dict[Position, Cell]
 
 # Error check: raises an error if value is outside [low, high]
 def check_range(name, value, low, high):
@@ -349,7 +348,9 @@ class Cell:
     def divide(self, new_position):
         self.generation += 1
         return Cell(True, self.resistance, self.mutation, new_position, self.generation)
-
+        
+# the plate itself
+Grid = dict[Position, Cell]
 
 @dataclass
 class RunResult:
