@@ -10,8 +10,8 @@ rpoB         | Vanomycin     |  ≥ 6 μg/mL                        | Glycopepti
 gyr1A (S80F) | Ciprofloxacin |  ≥ 4 μg/mL                        | Fluoroquinolones    |   1.8 * 10 ^ -9
 gyr1A (S80Y) | Ciprofloxacin |  ≥ 4 μg/mL                        | Fluoroquinolones    |   6.0 * 10 ^ -10
 tetM         | Tigecylcine   |  ≥ 16 μg/mL                       | Tetracyclines       |   1 * 10 ^ -9
-rpoB (D471G) | Rifampicin    |  ~ 0.5 μg/mL                      | Rifamycin           |   1.8 * 10 ^ -8
-rpoB (H481Y) | Rifampicin    |  > 40 μg/mL                       | Rifamycin           |   1.5 * 10 ^ - 8
+rpoB (D435Y) | Rifampicin    |  ~ 0.125 mg/L                     | Rifamycin           |   1.8 * 10 ^ -8**
+rpoB (S450L) | Rifampicin    |  > 0.125 mg/L                      | Rifamycin          |   1.5 * 10 ^ - 8**
 
 Sources:
 1. https://pmc.ncbi.nlm.nih.gov/articles/PMC7414891
@@ -20,4 +20,6 @@ Sources:
 4. https://www.ncbi.nlm.nih.gov/pmc/articles/PMC2025599/
 5. https://www.ihma.com/app/uploads/Poster_10_ECCMID_MRSA_MSSA_Global_v2b.pdf
 6. https://pmc.ncbi.nlm.nih.gov/articles/PMC2863672
+
+**estimated values 
 ###
