@@ -12,11 +12,8 @@ Final list of classes/objects:
 Key changes: 
 - Class 'Bin' was removed.
 - RunResult was added, so every output reads one object instead of loose variables.
-- The mutation table moved into Simulation Parameters, so a different 
-  organism-drug pair is an input rather than a code edit.
-- The code was reorganised from one file per function into six modules, 
-  grouped by what each one touches: datatypes, grid_updates, metrics, 
-  simulation, outputs, main.
+- The mutation table moved into Simulation Parameters, so a different organism-drug pair is an input rather than a code edit.
+- The code was reorganised from one file per function into six modules, grouped by what each one touches: datatypes, grid_updates, metrics, simulation, outputs, main.
 
 List of functions:
 1. run_replicates (simulates n runs of the experiment, serial or in parallel) and helper functions - Ashna
